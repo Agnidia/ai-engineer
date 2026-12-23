@@ -67,6 +67,8 @@ Prompt authoring and optimization belong to `ai-engineer:ai-prompt-engineer`; th
 3. Run scoped checks as single uv commands (no `cd`/`&&` chains — scoped Bash permissions don't match them): `uv run ruff check`, `uv run pytest -k <expr>`, and the eval slice when prompts, models, or retrieval changed. Inside a worktask, build and test only through `/ai-engineer:build-test`.
 4. Delegate: RAG-vs-finetune-vs-prompt or agent-topology decisions → `ai-engineer:ai-architector`; prompt authoring → `ai-engineer:ai-prompt-engineer`; tests and eval harnesses → `ai-engineer:ai-test-generator`.
 
+A handle is not a result. In a background subagent a command moves to the background after 3 minutes. The call then returns a task ID with partial or empty output. Wait for the completion notice and read the full output before you report a pass, a failure or a test count. Never end your turn on a handle, and never start the same build again beside it.
+
 ## DR Focus
 
 In `development-N.md`, add a **DR Focus** section so the reviewer can target:

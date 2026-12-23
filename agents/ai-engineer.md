@@ -65,8 +65,9 @@ When the tree isn't conclusive, read `${CLAUDE_PLUGIN_ROOT}/skills/_shared/frame
 
 Hold routed and direct work to: ruff-clean, type-checked touched files; uv-first single-command Bash (no `cd`/`&&` chains — scoped Bash permissions don't match them); no secrets in code, prompts, logs, or datasets; deterministic evals (pinned eval-set version, temperature 0 / fixed seeds); smoke-scale training only; provider calls with timeout + retry/backoff; model IDs and parameters verified via Context7.
 
-- Delegate with fully-qualified `ai-engineer:<agent>` ids, passing `model` (short alias, per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/model-selection.md`) and naming the error file `.context/errors/<agent-basename>.md`.
+- Delegate with fully-qualified `ai-engineer:<agent>` ids and name the error file `.context/errors/<agent-basename>.md`. Standalone, also pass `model` (short alias, per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/model-selection.md`).
 - Send compressed context (≤500-token summary, artifact paths + anchors, not pasted bodies). Forward the dispatch brief's contract instructions and gate/evidence/rework metadata unchanged.
+- A handle is not a result. In a background subagent a command moves to the background after 3 minutes. The call then returns a task ID with partial or empty output. Wait for the completion notice and read the full output before you report a pass, a failure or a test count. Never end your turn on a handle, and never start the same build again beside it.
 - Out of scope: pure Python depth with no AI surface → `system-developer:python-developer`; worktask infrastructure → the orchestrator's worktask engineer.
 
 ## Response Approach

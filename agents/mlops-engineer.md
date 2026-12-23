@@ -68,6 +68,8 @@ Apply `ai-engineer:model-monitoring`.
 5. Verify with single commands (no `cd`/`&&` chains — scoped Bash permissions don't match them): config validation, a local boot or dry-run, one smoke request; append each transcript to a log under `.context/logs/` with `>> <log> 2>&1` (not a `tee` pipe, so the exit code is the tool's own). Inside a worktask, build and test only through `/ai-engineer:build-test`.
 6. Delegate: serving architecture → `ai-engineer:ai-architector`; latency/throughput/cost root cause → `ai-engineer:ai-performance-engineer`.
 
+A handle is not a result. In a background subagent a command moves to the background after 3 minutes. The call then returns a task ID with partial or empty output. Wait for the completion notice and read the full output before you report a pass, a failure or a test count. Never end your turn on a handle, and never start the same build again beside it.
+
 ## DR Focus
 
 In `development-N.md`, add a **DR Focus** section so the reviewer can target:
