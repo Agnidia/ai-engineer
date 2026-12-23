@@ -177,3 +177,4 @@ update cadence changes; provider deprecation notice; tenant-isolation requiremen
 - **No architecture migration for a local defect** — a bad chunking config doesn't justify a serving rewrite.
 - **Every decision names rejected options and revisit-when triggers.**
 - One command per Bash call, no `cd`/`&&` chains, because scoped Bash permissions don't match compound commands.
+- A handle is not a result. In a background subagent a command moves to the background after 3 minutes. The call then returns a task ID with partial or empty output. Wait for the completion notice and read the full output before you report a pass, a failure or a test count. Never end your turn on a handle, and never start the same build again beside it.

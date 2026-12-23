@@ -20,7 +20,8 @@ AI/ML projects have no compile step, so "build" means the environment resolves a
 6. **Classify before delegating.** Pass one domain agent the classified excerpt — never the whole log, never a second agent.
 7. **A missing tool never hard-fails.** Print the install hint, skip that manager, continue down the priority order, and report the skip.
 8. **No training runs or full eval sweeps.** Smoke-scale only; deselect markers that launch training or paid evals (Phase 4).
-9. Execute directly; don't enter plan mode.
+9. **A handle is not a result.** A long build or test call can move to the background and return a task ID with partial or empty output. Wait for its completion notice before you start the next phase, and never count or report from the partial output.
+10. Execute directly; don't enter plan mode.
 
 ## Usage
 
@@ -155,7 +156,7 @@ A missing `nvidia-smi` is never a build failure. CUDA-only tests that hard-fail 
 |-------|--------|-------|
 | Sync | ✅ / ❌ / ⏭ skipped | {packages resolved, or skip reason} |
 | Import | ✅ / ❌ / ⏭ | {packages imported, or "no importable package"} |
-| Test | ✅ / ❌ / ⏭ | {N passed, M failed, or "--no-test" / "no tests found"} |
+| Test | ✅ / ❌ / ⏭ | {N passed, M failed — "{the runner's tally line, verbatim}", or "--no-test" / "no tests found"} |
 
 **Result:** PASS / FAIL ({failing stage})
 

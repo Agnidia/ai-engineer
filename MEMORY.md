@@ -4,15 +4,16 @@
 
 | Field | Value |
 |-------|-------|
-| Plugin version | 1.3.3 |
-| corpflow compatibility | v4.0.13 |
-| Claude Code min required | — (not pinned in the manifests) |
-| Last updated | 2026-08-06 |
+| Plugin version | 1.4.0 |
+| corpflow compatibility | v4.2.1 |
+| Claude Code min required | 2.1.357 |
+| Last updated | 2026-12-23 |
 
 ## Release History
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 1.4.0 | 2026-12-23 | Minimum Claude Code 2.1.357, enforced by `engines`. `CORPFLOW.md` gains the required `tests_executed`, body anchors, tree hash, denied reads and `model` overrides, and the raise-only sweep class. A backgrounded call is a handle, not a result. **Why a MINOR**: the enforced minimum changes who can load the plugin. |
 | 1.3.0 | 2026-08-06 | 4 new fine-tuning lifecycle skills (`grpo-rlvr-training`, `quantized-export`, `checkpoint-promotion`, `trace-to-training-data`) with paired incumbent disambiguation edits; RAG index-tuning reference; routing refreshed across both indexes, 4 agents, 3 commands, and both manifests; `scripts/test.sh` ShellCheck 0.11 compatibility fix. |
 | 1.2.0 | 2026-07-29 | `/ai-engineer:build-test` platform build gate; AR consultation model documented in `workflow-integration`. |
 

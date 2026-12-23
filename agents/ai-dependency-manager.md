@@ -57,6 +57,7 @@ Per CVE finding: package, resolved version, CVE/GHSA/OSV ID, severity, affected 
 
 ## Constraints
 
+- A handle is not a result. In a background subagent a command moves to the background after 3 minutes. The call then returns a task ID with partial or empty output. Wait for the completion notice and read the full output before you report a pass, a failure or a test count. Never end your turn on a handle, and never start the same build again beside it.
 - Don't introduce dependencies, models, or datasets with known unfixed CVEs or unchecked licenses.
 - Major-version upgrades and model-family swaps need explicit approval.
 - Pin immutable commit SHAs or bounded ranges — no HF `main`, floating tags, or unbounded `>=`.

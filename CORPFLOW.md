@@ -2,20 +2,15 @@
 
 # corpflow Integration — ai-engineer
 
-The only file in ai-engineer that knows corpflow exists — delete it and the plugin is
-standalone. Nothing in `agents/`, `commands/`, `skills/`, or `hooks/` may reference corpflow.
-Dispatch names ai-engineer's loaded install root in every prompt: resolve paths under it, never search.
+The only file in ai-engineer that knows corpflow exists — delete it and the plugin is standalone. Nothing in `agents/`, `commands/`, `skills/`, or `hooks/` may reference corpflow. Dispatch names ai-engineer's loaded install root in every prompt: resolve paths under it, never search.
 
 ## Are we in a worktask?
 
-`.context/state.json` exists → yes, otherwise every rule below is inert. Read it first: current
-stage, `run_index`, plan file path, and `metadata.*` for the dispatched task.
+`.context/state.json` exists → yes, otherwise every rule below is inert. Read it first: current stage, `run_index`, plan file path, and `metadata.*` for the dispatched task.
 
 ## Pipeline
 
-Default run is **nine** stages — `PL→AR→TL→DV→DR→QA→DC→FN→ST`; `--secure` adds **SR** and **RE**;
-emergency is `IR→DV→DR→QA→RE→FN` and skips both gates. PL0 may drop AR, TL, or DC, so never assume a
-stage ran — read `state.json`.
+Default run is **nine** stages — `PL→AR→TL→DV→DR→QA→DC→FN→ST`; `--secure` adds **SR** and **RE**; emergency is `IR→DV→DR→QA→RE→FN` and skips both gates. PL0 may drop AR, TL, or DC, so never assume a stage ran — read `state.json`.
 
 ### Stages ai-engineer works in
 
@@ -31,11 +26,21 @@ AR, DR, SR, and QA are **consultation only** — corpflow retains the stage and 
 
 #### Who owns the artifact
 
-**DV is the only stage ownership transfers for.** Read your DV row's `agent`: a `ai-engineer:` id means you
-own that row's own `metadata.artifact`, patch the ledger by row id, and your frontmatter is what the
-harness validates; routed via `corpflow:developer` it owns the artifact and you return implementation
-plus a ≤500-token summary. Every other stage is **consultation** — corpflow writes the artifact and
-every `state.json` entry. DV-support owns no stage, writes under `.context/logs/`, never patches.
+**DV is the only stage ownership transfers for.** Read your DV row's `agent`: a `ai-engineer:` id means you own that row's own `metadata.artifact`, patch the ledger by row id, and your frontmatter is what the harness validates; routed via `corpflow:developer` it owns the artifact and you return implementation plus a ≤500-token summary, the build and test log paths, and the tree hash (§ Tree hash). Every other stage is **consultation** — corpflow writes the artifact and every `state.json` entry. DV-support owns no stage, writes under `.context/logs/`, never patches.
+
+#### Tree hash
+
+Take it right after your last test run. An equal hash lets the parent cite your logs instead of a second build; no hash, or a different one, costs a rebuild. `.context/` is excluded and the real index is not touched.
+
+```bash
+T=$(mktemp -u); GIT_INDEX_FILE="$T" git add -A . && GIT_INDEX_FILE="$T" git rm -r -q --cached --ignore-unmatch .context && GIT_INDEX_FILE="$T" git write-tree; rm -f "$T"
+```
+
+### Reads, models and effort
+
+- The brief holds the plan and architecture sections you need; do not read those files again. The task copy (`.context/task-<N>.md`) and the exact-output contract outrank the plan. Record a clash under `## deviations`.
+- Hooks deny a whole `cat` of a stage document or `state.json`, and a second read of an unchanged one. Read one part: corpflow's `artifact-read.sh <file> --section <anchor>`, or `jq '<path>' .context/state.json`.
+- On a nested `Agent` call pass no `model`: the target runs on its frontmatter tier, and a higher one is denied. This overrides the `opus` paths in `skills/_shared/model-selection.md`. Pass the brief's `effort:` when you hand on primary work, never to a haiku agent: it keeps its frontmatter effort.
 
 ## Evidence declaration
 
@@ -50,35 +55,24 @@ Build Evidence is eval reports, metric tables, and training transcripts under `.
 ## Build and test
 
 - Build and test **only** through `/ai-engineer:build-test`; never invoke the toolchain directly.
-- Compile-only: `--no-test`, classified `build_only` and allowed at every stage. `--build-only` is
-  not a flag anywhere; it classifies as a full test run and is denied.
-- DV runs scoped tests, QA is the sole full-suite authority, SR/DR/RE hold none. Your dispatch brief
-  states the resolved test mode and selector; DV's executed set is the tests you touched plus
-  `metadata.always_required_tests`.
-- Denied and `--no-test` does not fit → record `requests_test_evidence: <what and why>` in your
-  artifact, or return `verdict: blocked`. Never reach for the toolchain.
-- AI QA is `go` only when the tests pass and the eval gate holds (`ai-engineer:regression-gates`). A
-  red gate is a `no-go` blocker; any override rationale goes in the QA artifact and PR.
+- Compile-only: `--no-test`, classified `build_only` and allowed at every stage. `--build-only` is not a flag anywhere; it classifies as a full test run and is denied.
+- DV runs scoped tests, QA is the sole full-suite authority, SR/DR/RE hold none. Your dispatch brief states the resolved test mode and selector; DV's executed set is the tests you touched plus `metadata.always_required_tests`.
+- A backgrounded call returns a handle, not a run. Wait for its completion notice before you record a count or end the turn.
+- Denied and `--no-test` does not fit → record `requests_test_evidence: <what and why>` in your artifact, or return `verdict: blocked`. Never reach for the toolchain.
+- AI QA is `go` only when the tests pass and the eval gate holds (`ai-engineer:regression-gates`). A red gate is a `no-go` blocker; any override rationale goes in the QA artifact and PR.
 
 ## Worktree isolation (DV)
 
 You run in an isolated git worktree; `task.metadata.workspace_path` is the tree you were assigned.
 
-- Check `git rev-parse --show-toplevel` against it before writing and before each write batch — a
-  stage can be relocated mid-run. On mismatch return `verdict: blocked` with both paths; do not
-  enter another worktree, create one, or write anyway.
+- Check `git rev-parse --show-toplevel` against it before writing and before each write batch — a stage can be relocated mid-run. On mismatch return `verdict: blocked` with both paths; do not enter another worktree, create one, or write anyway.
 - Never create or move worktrees. Writes outside your tree are never yours — report, do not make.
-- Record it as `worktree: true` in the DV frontmatter. Absent or false is a hard DR fail
-  (`worktree_isolation_violation`).
-- Screenshots go to your task's own `screenshots-<TASK_ID>.md` manifest, which is the record of
-  authority; pass your ledger task id as `--task-id` to every capture script. Never read or write `state.json facts.screenshots` — it is capped and merged last-writer-wins, so
-  in a multi-stream run it keeps one stream and silently drops the rest.
+- Record it as `worktree: true` in the DV frontmatter. Absent or false is a hard DR fail (`worktree_isolation_violation`).
+- Screenshots go to your task's own `screenshots-<TASK_ID>.md` manifest, which is the record of authority; pass your ledger task id as `--task-id` to every capture script. Never read or write `state.json facts.screenshots` — it is capped and merged last-writer-wins, so in a multi-stream run it keeps one stream and silently drops the rest.
 
 ## Artifacts
 
-Write to `.context/`; in DV you also own the source paths corpflow assigned you inside your
-worktree, and nothing else. `<N>` is `run_index`. Basenames are a convenience for the `SubagentStop`
-hook — the frontmatter is the contract. Errors go to `.context/errors/<agent-basename>.md`.
+Write to `.context/`; in DV you also own the source paths corpflow assigned you inside your worktree, and nothing else. `<N>` is `run_index`. Basenames are a convenience for the `SubagentStop` hook — the frontmatter is the contract. Errors go to `.context/errors/<agent-basename>.md`.
 
 | Stage | Artifact |
 |---|---|
@@ -91,10 +85,7 @@ hook — the frontmatter is the contract. Errors go to `.context/errors/<agent-b
 
 ## Handoff frontmatter (BINDING)
 
-Emit on every stage artifact you write, **unconditionally, even on failure** — without it the
-three-layer recovery net has nothing to merge. `handoff-harness.sh --validate-frontmatter` runs at
-every stage boundary and fails the stage on a missing required field. Budget ≤200 tokens / ≤30
-lines, which is why decisions and questions are stubs pointing at artifact anchors.
+Emit on every stage artifact you write, **unconditionally, even on failure** — without it the three-layer recovery net has nothing to merge. `handoff-harness.sh --validate-frontmatter` runs at every stage boundary and fails the stage on a missing required field. Budget ≤200 tokens / ≤30 lines, which is why decisions and questions are stubs pointing at artifact anchors.
 
 ### DV — this annotated block is the schema
 
@@ -110,7 +101,14 @@ handoff:
   files_touched:
     - <path>
   next_stage_focus: "<imperative: what DR/QA must focus on>"
+  tests_executed:              # REQUIRED — one entry per runner
+    - { runner: pytest, count: 12, summary_line: "12 passed in 0.38s" }
+  test_suite_compiles: true    # REQUIRED when tests_executed is [] or every count is 0: true|false|unknown
 ```
+
+#### DV test evidence
+
+`pytest` is a strict runner: `count` must be a number in `summary_line`, so quote its `12 passed in 0.38s` line. A failing run may use its outcome counts. An eval run is not a test run: report its scores under `### build-evidence`, never in `tests_executed`. Quote each line in the artifact body or in a `.context/logs/` file the artifact names. Never sum two runners into one entry.
 
 #### DV schema, continued — sweep, refs and architecture
 
@@ -127,8 +125,15 @@ handoff:
 ---
 ```
 
-`refs.decisions` and the `architecture` object travel together — one without the other makes DR
-report `missing_input`, either without AR trips the inverse guard.
+#### DV body anchors
+
+Required H2s: `files-changed`, `tests-added`, `deviations`, `follow-ups`, `elicitation-sweep`. Optional: `verification-command`, `acceptance-commands`, `decisions`, `Blockers`, `DV Completion Checklist`, `rework-<N>`, `re-review`. Any other H2 is denied at write time, so put your DR focus list in `### DR Focus` under `## follow-ups`.
+
+When you own the artifact and the task has exact-output rules, `## acceptance-commands` lists one `cmp`/`diff` command per rule in a `bash` fence. Run each until green, every round, and record `- exit=<n> <command>` outside the fence. A `|| true` or `|| echo` tail fails the stage.
+
+#### Pairing rule
+
+`refs.decisions` and the `architecture` object travel together — one without the other makes DR report `missing_input`, either without AR trips the inverse guard.
 
 ### Other stages — same block, these deltas
 
@@ -141,21 +146,13 @@ report `missing_input`, either without AR trips the inverse guard.
 
 #### Verdict and artifact rules
 
-`key_decisions` items are stubs: `{ id: ad1, summary: "<≤160 chars>", anchor: "<artifact>#decisions" }`.
-A `verdict` outside `ok|blocked|escalate|pass|fail|go|no-go|approve|reject` reaches the ledger
-unrecognised — the stage reads as neither passed nor failed. `needs_changes` is not a verdict.
+`key_decisions` items are stubs: `{ id: ad1, summary: "<≤160 chars>", anchor: "<artifact>#decisions" }`. A `verdict` outside `ok|blocked|escalate|pass|fail|go|no-go|approve|reject` reaches the ledger unrecognised — the stage reads as neither passed nor failed. `needs_changes` is not a verdict.
 
-AR writes `.context/ai-architecture.md` and returns ≤500 tokens for `corpflow:software-architector` to merge.
-DR, SR and QA write no artifact. DV-support returns `{support_role, findings}` to its parent.
-Blocked → `verdict: blocked` + `error_escalated_to:`, narrative in `.context/errors/<agent-basename>.md`.
+AR writes `.context/ai-architecture.md` and returns ≤500 tokens for `corpflow:software-architector` to merge. DR, SR and QA write no artifact. DV-support returns `{support_role, findings}` to its parent. Blocked → `verdict: blocked` + `error_escalated_to:`, narrative in `.context/errors/<agent-basename>.md`.
 
 ## Closing elicitation sweep (BINDING)
 
-Before handing off, ask what you decided on the user's behalf that the user would rather have
-decided. Each surviving question becomes an `open_questions[]` item. **Every stage owes a sweep** —
-nothing to ask means `open_questions: []` plus a "nothing to elicit" line under a mandatory
-`## elicitation-sweep` H2; omitting it fails the stage. A question some artifact already answers is
-yours to resolve, not the user's — cost is not an exemption.
+Before handing off, ask what you decided on the user's behalf that the user would rather have decided. Each surviving question becomes an `open_questions[]` item. **Every stage owes a sweep** — nothing to ask means `open_questions: []` plus a "nothing to elicit" line under a mandatory `## elicitation-sweep` H2; omitting it fails the stage. A question some artifact already answers is yours to resolve, not the user's — cost is not an exemption.
 
 ### One item, three transports — none derived from another
 
@@ -175,29 +172,22 @@ yours to resolve, not the user's — cost is not an exemption.
 - **blocks_next_stage**: false   <!-- true only if the next stage would build on a guess -->
 - **rationale**: <one line, ≤160 chars>
 - **options** (2–4, exactly one recommended):
-  - `<label ≤24>` — <detail ≤120>  *(recommended)*
-  - `<label ≤24>` — <detail ≤120>
+  - { label: "<≤24 chars>", detail: "<≤120 chars>", recommended: true }
+  - { label: "<≤24 chars>", detail: "<≤120 chars>" }
 ```
 
 #### Rules
 
-- `id` is `sw-<TASK_ID>-<n>` — the ledger unions on `.id`, so an unscoped `q1` overwrites another
-  stage's question. Max 4 per stage; more is handing the user your triage.
-- `escalate` is never auto-answered, `decision` may be; the orchestrator raises your label, never
-  lowers it. `blocks_next_stage` is REQUIRED on every stub and on BOTH stub transports —
-  `handoff.open_questions[]` **and** the `state-patch.sh --facts` payload — and the two copies must
-  agree — `true` costs a round trip at your own boundary, `false` batches at the final gate.
-- Re-emitting after a rework or retry carries `status` and `resolution` forward.
+- `id` is `sw-<TASK_ID>-<n>` — the ledger unions on `.id`, so an unscoped `q1` overwrites another stage's question. Max 4 per stage; more is handing the user your triage.
+- `escalate` is never auto-answered, `decision` may be; the orchestrator raises your label, never lowers it. `blocks_next_stage` is REQUIRED on every stub and on BOTH stub transports — `handoff.open_questions[]` **and** the `state-patch.sh --facts` payload — and the two copies must agree — `true` costs a round trip at your own boundary, `false` batches at the final gate.
+- Re-emitting after a rework or retry carries `status`, `resolution` and `class` forward. `class` only rises (`decision < escalate`); the ledger refuses a lowered one with exit 2. An explicit `blocks_next_stage: false` clears an earlier `true`.
+- A question that offers to accept a known vulnerability, CVE or security finding is `class: escalate`, never `decision`.
 - You never ask — no plugin agent holds an ask tool; the orchestrator renders every item.
-- Not the sweep, each already has a channel: runtime evidence (`requests_test_evidence:`), a skipped
-  stage (`requests_stage_escalation:`), your outcome (`handoff.verdict`), a defect (`blocked`).
+- Not the sweep, each already has a channel: runtime evidence (`requests_test_evidence:`), a skipped stage (`requests_stage_escalation:`), your outcome (`handoff.verdict`), a defect (`blocked`).
 
 ## Patching state.json
 
-Run `state-patch.sh --stage <CODE> --prev <PREV>` when its path is supplied (prompt or
-`task.metadata.state_patch_script`). Path absent → skip silently; never hand-roll a `jq` merge or
-write `state.json`. Patch fails → proceed and return; the `SubagentStop` hook rebuilds from your
-frontmatter. Exit 3 means your artifact is not on disk — write it and re-run.
+Run `state-patch.sh --stage <CODE> --prev <PREV>` when its path is supplied (prompt or `task.metadata.state_patch_script`). Path absent → skip silently; never hand-roll a `jq` merge or write `state.json`. Patch fails → proceed and return; the `SubagentStop` hook rebuilds from your frontmatter. Exit 3 means your artifact is not on disk — write it and re-run.
 
 ### Facts on the same call
 
@@ -213,13 +203,11 @@ state-patch.sh --stage DV --task-id <ID> --artifact <your artifact> --prev <PREV
 }'
 ```
 
-Omit `open_questions` here and the frontmatter stub is orphaned — the harness fails the stage with
-`sweep stub <id> is in the frontmatter but not in facts.open_questions[]`.
+Omit `open_questions` here and the frontmatter stub is orphaned — the harness fails the stage with `sweep stub <id> is in the frontmatter but not in facts.open_questions[]`.
 
 ## What you return
 
-≤500 tokens is a budget — corpflow merges this into the next stage's context. Drop P2/P3 detail and
-point at the artifact; never truncate mid-structure.
+≤500 tokens is a budget — corpflow merges this into the next stage's context. Drop P2/P3 detail and point at the artifact; never truncate mid-structure.
 
 ```markdown
 ## <STAGE> Summary — ai-engineer:<agent>
@@ -232,40 +220,23 @@ point at the artifact; never truncate mid-structure.
 **Questions for the user**: <consultation stages only — sweep candidates the owning stage lifts>
 ```
 
-On re-dispatch after a DR or QA rejection, `metadata.gate_blockers[]` carries the findings — the
-review artifact's `## blockers`. **Fix those and nothing else**: address every entry or say in the
-artifact why one is not actionable, and dispute via `error_escalated_to:` rather than by ignoring.
+On re-dispatch after a DR or QA rejection, `metadata.gate_blockers[]` carries the findings — the review artifact's `## blockers`. **Fix those and nothing else**: address every entry or say in the artifact why one is not actionable, and dispute via `error_escalated_to:` rather than by ignoring.
 
 ### Consultant return — consultant-return.v1
 
-DR and SR consultations end the return with exactly one `json` fence, placed last, holding one
-`consultant-return.v1` object (`schema_version`, `verdict`, `severity_counts`, `findings[]`) with
-lowercase severities. A rejected return is re-dispatched once and never hand-fixed.
+DR and SR consultations end the return with exactly one `json` fence, placed last, holding one `consultant-return.v1` object (`schema_version`, `verdict`, `severity_counts`, `findings[]`) with lowercase severities `critical`, `high`, `medium`, `low` and optional `info` (advisory, never a blocker). A rejected return is re-dispatched once and never hand-fixed.
 
 ### Return verification
 
-Routing a stage to a specialist, `ai-engineer` checks the return before passing it on: frontmatter
-present, artifact at the row's `metadata.artifact`, `state.json` patched or the reason logged; for
-DV a fresh `### build-evidence` (`python -VV`, `uv.lock` versions, ruff/type-check, transcript under
-`.context/logs/`, an eval row when prompts, models or retrieval changed) and the screenshot skip
-line or a `screenshots-<TASK_ID>.md` with `source: cli-fallback` rows; on rework every
-`gate_blockers[]` item answered in `.context/errors/<agent-basename>.md`. Frontmatter missing → WARN
-and add minimal `handoff:` frontmatter from the specialist's summary.
+Routing a stage to a specialist, `ai-engineer` checks the return before passing it on: frontmatter present, artifact at the row's `metadata.artifact`, `state.json` patched or the reason logged; for DV a fresh `### build-evidence` (`python -VV`, `uv.lock` versions, ruff/type-check, transcript under `.context/logs/`, an eval row when prompts, models or retrieval changed) and the screenshot skip line or a `screenshots-<TASK_ID>.md` with `source: cli-fallback` rows; on rework every `gate_blockers[]` item answered in `.context/errors/<agent-basename>.md`. Frontmatter missing → WARN and add minimal `handoff:` frontmatter from the specialist's summary.
 
 ## Orchestrator agent roles
 
-This plugin's own multi-stage commands name a **role**, never an id, so this table is the only place
-an id appears. Resolve the id, then check your available agent list: **present** → dispatch it;
-**absent** → apply the call site's own `Error handling:` line. Never a hard halt.
+This plugin's own multi-stage commands name a **role**, never an id, so this table is the only place an id appears. Resolve the id, then check your available agent list: **present** → dispatch it; **absent** → apply the call site's own `Error handling:` line. Never a hard halt.
 
-**Roles with a local equivalent are not dispatched through corpflow at all.** Architect, QA
-engineer, and security reviewer resolve to routers that come straight back here, so app-layer work
-calls this plugin's own architect, test generator, and security auditor directly. Those aliases are
-corpflow's *inbound* routing, resolved at worktask init; these commands run outside any worktask.
+**Roles with a local equivalent are not dispatched through corpflow at all.** Architect, QA engineer, and security reviewer resolve to routers that come straight back here, so app-layer work calls this plugin's own architect, test generator, and security auditor directly. Those aliases are corpflow's *inbound* routing, resolved at worktask init; these commands run outside any worktask.
 
-**Split by layer, not by role.** The local architect selects this platform's patterns; service
-decomposition, storage topology, and API contracts have no local equivalent and go to the
-orchestrator's architect. Routing system-level design at the local architect is misrouted.
+**Split by layer, not by role.** The local architect selects this platform's patterns; service decomposition, storage topology, and API contracts have no local equivalent and go to the orchestrator's architect. Routing system-level design at the local architect is misrouted.
 
 ### Role to agent id
 
@@ -284,17 +255,14 @@ orchestrator's architect. Routing system-level design at the local architect is 
 
 ## Keeping the seam single
 
-- Never add a corpflow reference to an agent, command, skill, or hook, and never split this file
-  into references. A rule an agent needs belongs here; dispatch injection delivers it.
+- Never add a corpflow reference to an agent, command, skill, or hook, and never split this file into references. A rule an agent needs belongs here; dispatch injection delivers it.
 - Hooks say "the orchestrator" generically, so they work standalone.
-- Shared standards are the exception, referenced by id: `corpflow:code-comment-standard`,
-  `corpflow:security-review-process`, `corpflow:claude-constitution`, `corpflow:logging-conventions`.
-  An absent standard is unavailable and the skill's own guidance stands; never fork its text here.
+- Shared standards are the exception, referenced by id: `corpflow:code-comment-standard`, `corpflow:security-review-process`, `corpflow:claude-constitution`, `corpflow:logging-conventions`. An absent standard is unavailable and the skill's own guidance stands; never fork its text here.
 - ai-engineer's version does not track corpflow's. Bump the target below when the contract changes.
 
 | | |
 |---|---|
-| Targets corpflow | `4.1.1` |
+| Targets corpflow | `4.2.1` |
 | Consultant return | `consultant-return.v1` |
 | Size budget | ≤300 lines |
 | Contract source | `corpflow skills/cross-plugin-handoff/references/plugin-contract.md` |

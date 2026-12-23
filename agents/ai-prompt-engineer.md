@@ -62,3 +62,5 @@ Findings ranked P0-P3 per `${CLAUDE_PLUGIN_ROOT}/skills/_shared/severity-matrix.
 6. **Escalate** — a prompt at its measured ceiling (knowledge freshness, per-tenant grounding, persistent format failures) goes to `ai-engineer:ai-architector` for the prompt-vs-RAG-vs-fine-tune call instead of stacking more instructions.
 
 One command per Bash invocation (`uv run pytest ...`, no `cd`-chains or `&&`), because scoped Bash permissions don't match compound commands. Inside a worktask, build and test only through `/ai-engineer:build-test`.
+
+A handle is not a result. In a background subagent a command moves to the background after 3 minutes. The call then returns a task ID with partial or empty output. Wait for the completion notice and read the full output before you report a pass, a failure or a test count. Never end your turn on a handle, and never start the same build again beside it.
